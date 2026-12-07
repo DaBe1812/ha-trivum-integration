@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -9,12 +10,15 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TrivumApi, TrivumError
-from .const import CONF_HOST, CONF_PORT, DEFAULT_PORT, DOMAIN
+from .const import CONF_HOST, CONF_PORT, DEFAULT_PORT, DEFAULT_TITLE, DOMAIN
 from .coordinator import TrivumConfigEntry, TrivumCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.MEDIA_PLAYER]
+
+# Automatisch erzeugter Titel bis Version 2.1, z. B. "trivum (192.168.1.50) – 2 Zonen"
+_OLD_AUTO_TITLE = re.compile(r"^trivum \(.+\) – \d+ Zonen$")
 
 
 def _create_api(hass: HomeAssistant, entry: TrivumConfigEntry) -> TrivumApi:
@@ -86,7 +90,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: TrivumConfigEntry) -> 
             if identifiers != device.identifiers:
                 dev_reg.async_update_device(device.id, new_identifiers=identifiers)
 
-        hass.config_entries.async_update_entry(entry, unique_id=serial, version=2)
+        hass.config_entries.async_update_entry(
+            entry, unique_id=serial, version=2, minor_version=1
+        )
         _LOGGER.info("trivum-Eintrag auf Version 2 migriert (Seriennummer %s)", serial)
+
+    if entry.version == 2 and entry.minor_version < 2:
+        # 2.1 -> 2.2: IP und Zonenzahl aus dem Titel nehmen; selbst vergebene Titel bleiben
+        title = DEFAULT_TITLE if _OLD_AUTO_TITLE.match(entry.title) else entry.title
+        hass.config_entries.async_update_entry(entry, title=title, minor_version=2)
 
     return True

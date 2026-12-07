@@ -59,6 +59,7 @@ async def test_user_flow(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == USER_INPUT
     assert result["result"].unique_id == SERIAL
+    assert result["title"] == "trivum"
     assert len(mock_setup_entry.mock_calls) == 1
 
 
@@ -102,6 +103,7 @@ async def test_user_flow_already_configured_updates_host(
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=2,
+        minor_version=2,
         unique_id=SERIAL,
         data={CONF_HOST: "192.168.1.99", CONF_PORT: 80},
     )

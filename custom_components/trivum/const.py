@@ -1,6 +1,7 @@
 """Konstanten für die trivum-Integration."""
 
 DOMAIN = "trivum"
+DEFAULT_TITLE = "trivum"
 
 CONF_HOST = "host"
 CONF_PORT = "port"

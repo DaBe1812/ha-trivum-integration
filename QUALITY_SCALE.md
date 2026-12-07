@@ -76,5 +76,4 @@ Legende: `[x]` erledigt · `[ ]` offen · `[-]` trifft nicht zu (exempt)
 
 ## Weitere Befunde (nicht direkt Teil der Regeln)
 
-- **Der Titel des Config-Entries enthält die Zonenzahl.** „Zonen“ ist dabei fest auf Deutsch, und nach einer Änderung der Zonen ist die Zahl veraltet.
 - **Manche Quellennamen sind fest auf Deutsch**, z. B. „Tuner (UKW)“.

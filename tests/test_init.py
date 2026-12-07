@@ -31,7 +31,7 @@ def mock_api() -> Generator[AsyncMock]:
 
 async def test_setup_and_unload(hass: HomeAssistant, mock_api: AsyncMock) -> None:
     """Setup legt eine Entität pro Zone mit Seriennummer in der Unique-ID an."""
-    entry = MockConfigEntry(domain=DOMAIN, version=2, unique_id=SERIAL, data=DATA)
+    entry = MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, unique_id=SERIAL, data=DATA)
     entry.add_to_hass(hass)
 
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -48,7 +48,13 @@ async def test_setup_and_unload(hass: HomeAssistant, mock_api: AsyncMock) -> Non
 
 def _v1_entry(hass: HomeAssistant) -> tuple[MockConfigEntry, er.RegistryEntry, dr.DeviceEntry]:
     """Eintrag im alten Schema mit einer bereits registrierten Entität und Gerät."""
-    entry = MockConfigEntry(domain=DOMAIN, version=1, unique_id="192.168.1.50:80", data=DATA)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        title="trivum (192.168.1.50) – 2 Zonen",
+        unique_id="192.168.1.50:80",
+        data=DATA,
+    )
     entry.add_to_hass(hass)
     old_id = f"{entry.entry_id}_0"
     device = dr.async_get(hass).async_get_or_create(
@@ -73,8 +79,9 @@ async def test_migrate_v1_to_v2(hass: HomeAssistant, mock_api: AsyncMock) -> Non
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.version == 2
+    assert (entry.version, entry.minor_version) == (2, 2)
     assert entry.unique_id == SERIAL
+    assert entry.title == "trivum"
 
     migrated = er.async_get(hass).async_get(entity.entity_id)
     assert migrated is not None
@@ -99,7 +106,7 @@ async def test_migrate_server_unreachable(hass: HomeAssistant, mock_api: AsyncMo
 
 async def test_migrate_duplicate_server(hass: HomeAssistant, mock_api: AsyncMock) -> None:
     """Ist der Server schon unter seiner Seriennummer eingerichtet, wird nicht migriert."""
-    MockConfigEntry(domain=DOMAIN, version=2, unique_id=SERIAL, data=DATA).add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, unique_id=SERIAL, data=DATA).add_to_hass(hass)
     entry, _, _ = _v1_entry(hass)
 
     assert not await hass.config_entries.async_setup(entry.entry_id)
@@ -114,3 +121,27 @@ async def test_migrate_from_future_version(hass: HomeAssistant) -> None:
 
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.MIGRATION_ERROR
+
+
+@pytest.mark.parametrize(
+    ("old_title", "new_title"),
+    [
+        ("trivum (192.168.1.50) – 2 Zonen", "trivum"),
+        ("Musik Erdgeschoss", "Musik Erdgeschoss"),  # selbst vergeben: bleibt
+    ],
+)
+async def test_migrate_title(
+    hass: HomeAssistant, mock_api: AsyncMock, old_title: str, new_title: str
+) -> None:
+    """2.1 -> 2.2 entfernt IP und Zonenzahl nur aus automatisch erzeugten Titeln."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2, minor_version=1, title=old_title, unique_id=SERIAL, data=DATA
+    )
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.minor_version == 2
+    assert entry.title == new_title
+    mock_api.assert_not_called()  # kein Serverzugriff für die Titel-Migration nötig
