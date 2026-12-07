@@ -1,0 +1,64 @@
+# Changelog
+
+Alle nennenswerten Änderungen an der Integration. Format nach
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
+
+Der Abschnitt einer Version wird beim Veröffentlichen automatisch als Release-Beschreibung
+übernommen und im Home-Assistant-Marketplace beim Update angezeigt.
+Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
+
+## [Unveröffentlicht]
+
+## [0.3.0] – 2026-12-07
+
+### Neu
+- Der trivum-Server erscheint als eigenes Gerät „trivum <Seriennummer>“ mit Seriennummer,
+  installierter Firmware-Version und Link zur Weboberfläche. So lassen sich mehrere
+  trivum-Anlagen auseinanderhalten.
+- Die Zonen sind mit ihrem Server verknüpft („Verbunden über …“).
+- Neue Update-Entität „Firmware“ am Server-Gerät: zeigt an, ob für den trivum-Server eine
+  neue Firmware bereitsteht, inklusive der Änderungsliste des Herstellers.
+  Abgefragt wird alle 6 Stunden. Installiert wird bewusst weiterhin in der trivum-Weboberfläche,
+  nicht aus Home Assistant heraus.
+
+### Hinweis
+- Die Update-Entität liest die Angaben aus dem Setup-Menü der trivum-Weboberfläche, da die
+  offizielle API dafür keine Abfrage bietet. Ändert trivum dieses Menü, kann die Entität
+  vorübergehend „nicht verfügbar“ sein; die übrige Integration ist davon nicht betroffen.
+
+## [0.2.1] – 2026-12-07
+
+### Geändert
+- Der Integrationseintrag heißt jetzt „trivum“ statt „trivum (IP) – n Zonen“.
+  Bestehende Einträge werden beim Start automatisch umbenannt. Selbst vergebene Namen bleiben erhalten.
+
+### Behoben
+- Auf der Seite der Integration wurde ein Lautsprecher-Platzhalter statt des trivum-Logos angezeigt.
+  Alle Logo-Varianten zeigen jetzt das offizielle Logo, auch im Dark Mode.
+
+## [0.2.0] – 2026-12-07
+
+### Geändert
+- Der trivum-Server wird jetzt über seine Seriennummer erkannt statt über IP und Port.
+  Ändert sich die IP, wird der Server beim erneuten Einrichten wiedererkannt und die Adresse
+  übernommen, statt ihn doppelt anzulegen.
+- Entitäten und Geräte behalten ihre IDs jetzt auch, wenn die Integration gelöscht und neu
+  eingerichtet wird.
+- Der Einrichtungsdialog erklärt die Felder Host und Port.
+
+### Migration
+- Bestehende Einträge werden beim ersten Start automatisch umgestellt. Entity-IDs, Namen,
+  Bereiche und Historie bleiben erhalten.
+- Dafür muss der trivum-Server beim Start erreichbar sein. Ist er es nicht, steht der Eintrag
+  auf „Migrationsfehler“; dann Server erreichbar machen und die Integration neu laden.
+
+## 0.1.0 – 2026-10-11
+
+### Neu
+- Erste Version: Jede trivum-Zone erscheint als Media-Player mit Ein/Aus, Lautstärke,
+  Stummschaltung, Wiedergabesteuerung und Quellenauswahl (Favoriten, Playlists, TuneIn).
+
+[Unveröffentlicht]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.3.0...main
+[0.3.0]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.2.1...v0.3.0
+[0.2.1]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.2.0...v0.2.1
+[0.2.0]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/f0ca5f5...v0.2.0

@@ -1,0 +1,55 @@
+name: Release
+
+# Legt beim Push eines Versions-Tags (kommt per Mirror von Codeberg) das GitHub-Release an.
+# Die Beschreibung stammt aus CHANGELOG.md und erscheint im Home-Assistant-Marketplace als Changelog.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: GitHub-Release
+    # Nur auf GitHub; auf Codeberg/Forgejo gibt es kein gh
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version prüfen und Release-Notes aus CHANGELOG.md lesen
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+
+          manifest_version="$(jq -r .version custom_components/trivum/manifest.json)"
+          if [ "$manifest_version" != "$version" ]; then
+            echo "::error::Tag $tag passt nicht zur Version $manifest_version in manifest.json"
+            exit 1
+          fi
+
+          # Abschnitt "## [x.y.z] ..." bis zur nächsten "## "-Überschrift
+          awk -v v="$version" '
+            /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            /^\[[^]]+\]: / { if (found) exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::Kein Eintrag für $version in CHANGELOG.md"
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Release anlegen oder Beschreibung aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --notes-file notes.md
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --notes-file notes.md
+          fi
