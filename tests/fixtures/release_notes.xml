@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rows>
+<row>
+<type>text</type>
+<style>section</style>
+<text>Update_20from_20V11.01_20build_201261_20to_20V11.01_20build_201313</text>
+<icon>/imgs/menuIconSoftwareUpdate_128px.png</icon>
+<help>Major Die Version V11 aus dem Jahr 2026 bringt ein brandneues Software-Update. Sie legt au_DFerdem den Fokus auf offene Standards und Sicherheitsfunktionen._3Cbr_3E_3Cspan style_3D_27color_3A#888888_27_3Etrivum MusicCenter Software V11_3C_2Fspan_3E</help>
+</row>
+<row>
+<type>action</type>
+<mode>nop</mode>
+<text>Software-Update</text>
+<action>-</action>
+<icon>/imgs/visuIconServiceStar_128px.png</icon>
+<help>Software-Update</help>
+</row>
+<row>
+<type>action</type>
+<mode>nop</mode>
+<text>Change_20from_202.12.2026</text>
+<action>-</action>
+<icon>/imgs/wc_menu_minus_128px.png</icon>
+<help>_C4nderung_3A System_3A Verbesserte Protokollierungsoptionen f_FCr die Audiowiedergabe.</help>
+</row>
+<row>
+<type>action</type>
+<mode>nop</mode>
+<text>Fix_20from_2025.11.2026</text>
+<action>-</action>
+<icon>/imgs/wc_menu_minus_128px.png</icon>
+<help>Fehlerbehebung_3A System_3A Manchmal war ein Airplay- oder SpotifyConnect-Eingang_0Aerst nach einem Neustart sichtbar.</help>
+</row>
+<head>
+<menu>infoSoftwareUpdatePackage</menu>
+<offset>0</offset>
+<range>73</range>
+<totalRecords>73</totalRecords>
+<elapsedTime>5</elapsedTime>
+<snr>101009968</snr>
+<ip>192.168.1.50</ip>
+</head>
+</rows>

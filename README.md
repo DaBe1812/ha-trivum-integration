@@ -6,7 +6,8 @@
 
 Inoffizielle Integration für trivum-Multiroom-Audiosysteme über die lokale HTTP/XML-Schnittstelle.
 Jede Zone erscheint als `media_player` (Ein/Aus, Lautstärke, Mute, Transport, Quellenauswahl mit
-Favoriten, Playlists und TuneIn).
+Favoriten, Playlists und TuneIn). Der Server selbst erscheint als Gerät „trivum <Seriennummer>“ mit
+einer Update-Entität, die neue Firmware samt Änderungsliste anzeigt.
 
 > Nicht von trivum technologies GmbH entwickelt oder unterstützt. „trivum“ ist eine Marke der jeweiligen Inhaber.
 
@@ -29,3 +30,5 @@ Auf dem trivum-Server selbst bleibt nichts zurück, die Integration ändert dort
 
 - Abfrage per Polling alle 5 Sekunden, keine Authentifizierung (wie die trivum-API selbst)
 - Der Mute-Status wird von der API nicht geliefert und daher nur angenommen
+- Firmware-Updates werden alle 6 Stunden geprüft, aber nicht aus Home Assistant installiert.
+  Das Update selbst startest du in der trivum-Weboberfläche (Setup → Software-Update).

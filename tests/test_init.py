@@ -25,6 +25,16 @@ def mock_api() -> Generator[AsyncMock]:
         patch(f"{base}.get_zones", new_callable=AsyncMock, return_value=ZONES),
         patch(f"{base}.get_zone", new_callable=AsyncMock, return_value=ZONE_DETAIL),
         patch(f"{base}.get_list", new_callable=AsyncMock, return_value=[]),
+        patch(
+            f"{base}.get_software_update",
+            new_callable=AsyncMock,
+            return_value={"installed": "11.01 build 1261", "latest": "11.01 build 1313"},
+        ),
+        patch(
+            f"{base}.get_firmware_version",
+            new_callable=AsyncMock,
+            return_value="V11.01 Beta build 1261",
+        ),
     ):
         yield serial
 
@@ -40,7 +50,19 @@ async def test_setup_and_unload(hass: HomeAssistant, mock_api: AsyncMock) -> Non
 
     ent_reg = er.async_get(hass)
     unique_ids = {e.unique_id for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)}
-    assert unique_ids == {f"{SERIAL}_0", f"{SERIAL}_1"}
+    assert unique_ids == {f"{SERIAL}_0", f"{SERIAL}_1", f"{SERIAL}_firmware"}
+
+    dev_reg = dr.async_get(hass)
+    hub = dev_reg.async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
+    assert hub is not None
+    assert hub.name == f"trivum {SERIAL}"
+    assert hub.serial_number == SERIAL
+    assert hub.sw_version == "V11.01 Beta build 1261"
+    assert hub.configuration_url == "http://192.168.1.50:80"
+    for zone_id in (0, 1):
+        zone = dev_reg.async_get_device_by_identifier((DOMAIN, f"{SERIAL}_{zone_id}"), entry.entry_id)
+        assert zone is not None
+        assert zone.via_device_id == hub.id
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
@@ -145,3 +167,21 @@ async def test_migrate_title(
     assert entry.minor_version == 2
     assert entry.title == new_title
     mock_api.assert_not_called()  # kein Serverzugriff für die Titel-Migration nötig
+
+
+async def test_setup_without_firmware_version(hass: HomeAssistant, mock_api: AsyncMock) -> None:
+    """Ist die Firmware nicht abrufbar, entsteht das Server-Gerät trotzdem."""
+    entry = MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, unique_id=SERIAL, data=DATA)
+    entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.trivum.api.TrivumApi.get_firmware_version",
+        new_callable=AsyncMock,
+        side_effect=TrivumConnectionError("down"),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    hub = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
+    assert hub is not None
+    assert hub.sw_version is None

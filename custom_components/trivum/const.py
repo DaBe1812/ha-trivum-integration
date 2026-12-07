@@ -1,12 +1,17 @@
 """Konstanten für die trivum-Integration."""
 
+from datetime import timedelta
+
 DOMAIN = "trivum"
 DEFAULT_TITLE = "trivum"
+MANUFACTURER = "trivum technologies"
 
 CONF_HOST = "host"
 CONF_PORT = "port"
 DEFAULT_PORT = 80
 SCAN_INTERVAL_SECONDS = 5
+# Firmware-Updates: selten abfragen, die trivum fragt dafür selbst beim Hersteller nach
+FIRMWARE_SCAN_INTERVAL = timedelta(hours=6)
 
 # Zonenbefehle (siehe trivum-API, Abschnitt 1.1)
 CMD_POWER_OFF = 1

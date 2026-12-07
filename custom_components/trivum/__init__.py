@@ -10,12 +10,12 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TrivumApi, TrivumError
-from .const import CONF_HOST, CONF_PORT, DEFAULT_PORT, DEFAULT_TITLE, DOMAIN
-from .coordinator import TrivumConfigEntry, TrivumCoordinator
+from .const import CONF_HOST, CONF_PORT, DEFAULT_PORT, DEFAULT_TITLE, DOMAIN, MANUFACTURER
+from .coordinator import TrivumConfigEntry, TrivumCoordinator, TrivumFirmwareCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.MEDIA_PLAYER]
+PLATFORMS = [Platform.MEDIA_PLAYER, Platform.UPDATE]
 
 # Automatisch erzeugter Titel bis Version 2.1, z. B. "trivum (192.168.1.50) – 2 Zonen"
 _OLD_AUTO_TITLE = re.compile(r"^trivum \(.+\) – \d+ Zonen$")
@@ -30,9 +30,34 @@ def _create_api(hass: HomeAssistant, entry: TrivumConfigEntry) -> TrivumApi:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: TrivumConfigEntry) -> bool:
-    coordinator = TrivumCoordinator(hass, entry, _create_api(hass, entry))
+    api = _create_api(hass, entry)
+    coordinator = TrivumCoordinator(hass, entry, api)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+
+    try:
+        firmware = await api.get_firmware_version()
+    except TrivumError as err:
+        _LOGGER.debug("Firmware-Version nicht abrufbar: %s", err)
+        firmware = None
+
+    # Gerät für den Server selbst; die Zonen hängen per via_device darunter
+    serial = entry.unique_id
+    hub = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, serial)},
+        manufacturer=MANUFACTURER,
+        model="Multiroom-Server",
+        name=f"trivum {serial}",
+        serial_number=serial,
+        sw_version=firmware,
+        configuration_url=api.base_url,
+    )
+    coordinator.hub_device_id = hub.id
+
+    # Fehler hier blockieren das Setup nicht; die Update-Entität ist dann nur nicht verfügbar
+    coordinator.firmware = TrivumFirmwareCoordinator(hass, entry, api)
+    await coordinator.firmware.async_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

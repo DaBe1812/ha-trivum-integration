@@ -17,6 +17,9 @@ _LOGGER = logging.getLogger(__name__)
 
 NAME_TAGS = ("info1", "name", "title", "text", "description")
 
+# Die Setup-Menüs (getMenu.xml) antworten nur mit einer Visu-ID; 10000 nutzt auch die Weboberfläche
+MENU_VISU_ID = 10000
+
 
 class TrivumError(Exception):
     """Allgemeiner Fehler."""
@@ -31,6 +34,22 @@ def _int(value: str | None, default: int | None = None) -> int | None:
         return int(str(value).strip())
     except (TypeError, ValueError):
         return default
+
+
+def _decode(value: str | None) -> str:
+    """Menütexte kodieren Sonderzeichen als _XX (Hex), z.B. '_3A' für ':'."""
+    return re.sub(r"_([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16)), value or "")
+
+
+def _strip_html(value: str) -> str:
+    """<br> in Zeilenumbrüche wandeln, übrige Tags und &nbsp; entfernen."""
+    value = re.sub(r"<br\s*/?>", "\n", value, flags=re.IGNORECASE)
+    value = re.sub(r"<[^>]+>", "", value).replace("&nbsp;", " ")
+    return value.strip()
+
+
+def _format_version(version: str, build: str) -> str:
+    return f"{version} build {build}"
 
 
 class TrivumApi:
@@ -68,6 +87,54 @@ class TrivumApi:
         if not serial:
             raise TrivumError("Keine Seriennummer in getMenu.xml gefunden")
         return serial
+
+    async def get_firmware_version(self) -> str | None:
+        """Installierte Firmware, z.B. 'V11.01 Beta build 1261' (aus getStatus.xml)."""
+        root = await self._get_xml("/xml/system/getStatus.xml")
+        raw = next(
+            (el.text or "" for el in root.iter("userdata") if el.get("name") == "version"), ""
+        ).strip()
+        if not raw:
+            return None
+        # "trivum V11.01 Beta build 1261 Oct  9 2026 11:25:25 TC:bbb OS:linux"
+        match = re.search(r"V\d+(?:\.\d+)*(?: [A-Za-z]+)?(?: build \d+)?", raw)
+        return match.group(0) if match else raw
+
+    async def get_software_update(self) -> dict[str, str]:
+        """Installierte und verfügbare Firmware laut Setup-Menü 'softwareUpdate'.
+
+        Ergebnis z.B. {"installed": "11.01 build 1261", "latest": "11.01 build 1313"};
+        ohne verfügbares Update ist latest == installed.
+        """
+        root = await self._get_xml(
+            f"/xml/system/getMenu.xml?which=softwareUpdate&visuID={MENU_VISU_ID}"
+        )
+        # Steht im help-Text: "Installed: v11.01 (Build 1261)<br>Available: v11.01 (Build 1313)"
+        for row in root.iter("row"):
+            versions = re.findall(
+                r"v?(\d+(?:\.\d+)+)\s*\(Build\s*(\d+)\)", _decode(row.findtext("help"))
+            )
+            if versions:
+                installed = _format_version(*versions[0])
+                latest = _format_version(*versions[1]) if len(versions) > 1 else installed
+                return {"installed": installed, "latest": latest}
+        raise TrivumError("Keine Versionsangaben im Menü softwareUpdate gefunden")
+
+    async def get_release_notes(self) -> tuple[str, list[tuple[str, str]]]:
+        """Änderungen des verfügbaren Updates: (Überschrift, [(Titel, Text), ...])."""
+        root = await self._get_xml(
+            f"/xml/system/getMenu.xml?which=infoSoftwareUpdatePackage&visuID={MENU_VISU_ID}"
+        )
+        heading = ""
+        changes: list[tuple[str, str]] = []
+        for row in root.iter("row"):
+            text = _strip_html(_decode(row.findtext("text")))
+            help_text = _strip_html(_decode(row.findtext("help")))
+            if row.findtext("type") == "text" and not heading:
+                heading = text  # "Update from V11.01 build 1261 to V11.01 build 1313"
+            elif text and help_text and text != help_text:
+                changes.append((text, help_text))
+        return heading, changes
 
     # ---------- Zonen ----------
     async def get_zones(self) -> list[dict[str, Any]]:

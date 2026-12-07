@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import TrivumApi, TrivumError
-from .const import DOMAIN, LIST_PATHS, SCAN_INTERVAL_SECONDS
+from .const import DOMAIN, FIRMWARE_SCAN_INTERVAL, LIST_PATHS, SCAN_INTERVAL_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,6 +34,10 @@ class TrivumCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         self.api = api
         # source name -> short name for set.xml (z.B. "Favorit: Radio" -> "f1")
         self.sources: dict[str, str] = {}
+        # Registry-ID des Server-Geräts, unter dem die Zonen hängen (gesetzt in async_setup_entry)
+        self.hub_device_id: str | None = None
+        # Firmware-Abfrage mit eigenem, langem Intervall (gesetzt in async_setup_entry)
+        self.firmware: TrivumFirmwareCoordinator | None = None
 
     async def _async_setup(self) -> None:
         """Einmalig: Quellenlisten laden."""
@@ -54,3 +58,25 @@ class TrivumCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         for zone, detail in zip(zones, details, strict=True):
             result[zone["id"]] = {**zone, **detail}
         return result
+
+
+class TrivumFirmwareCoordinator(DataUpdateCoordinator[dict[str, str]]):
+    """Fragt selten ab, ob für den Server ein Firmware-Update bereitsteht."""
+
+    config_entry: TrivumConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: TrivumConfigEntry, api: TrivumApi) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN}_firmware",
+            update_interval=FIRMWARE_SCAN_INTERVAL,
+        )
+        self.api = api
+
+    async def _async_update_data(self) -> dict[str, str]:
+        try:
+            return await self.api.get_software_update()
+        except TrivumError as err:
+            raise UpdateFailed(str(err)) from err

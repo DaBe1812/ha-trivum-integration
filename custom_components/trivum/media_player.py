@@ -38,6 +38,16 @@ FEATURES = (
 )
 
 
+def _via_hub(coordinator: TrivumCoordinator) -> DeviceInfo:
+    """Verknüpfung zum Server-Gerät.
+
+    Ab HA 2026.10 per Registry-ID (via_device_id), davor per Identifier (via_device).
+    """
+    if "via_device_id" in DeviceInfo.__annotations__ and coordinator.hub_device_id:
+        return DeviceInfo(via_device_id=coordinator.hub_device_id)
+    return DeviceInfo(via_device=(c.DOMAIN, coordinator.config_entry.unique_id))  # type: ignore[typeddict-unknown-key]
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: TrivumConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
@@ -63,9 +73,10 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(c.DOMAIN, self._attr_unique_id)},
             name=zone["name"],
-            manufacturer="trivum technologies",
+            manufacturer=c.MANUFACTURER,
             model="Multiroom-Zone",
             configuration_url=coordinator.api.base_url,
+            **_via_hub(coordinator),
         )
 
     # ---------- Zustand ----------
