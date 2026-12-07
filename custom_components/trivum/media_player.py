@@ -41,14 +41,16 @@ FEATURES = (
 )
 
 
-def _via_hub(coordinator: TrivumCoordinator) -> DeviceInfo:
-    """Verknüpfung zum Server-Gerät.
+def _via_hub(coordinator: TrivumCoordinator) -> dict[str, Any]:
+    """Verknüpfung zum Server-Gerät als Schlüsselwörter für DeviceInfo(...).
 
     Ab HA 2026.10 per Registry-ID (via_device_id), davor per Identifier (via_device).
+    Bewusst ein einfaches dict: DeviceInfo ist ab HA 2026.12 eine Datenklasse und darf
+    nicht mehr entpackt werden.
     """
     if "via_device_id" in DeviceInfo.__annotations__ and coordinator.hub_device_id:
-        return DeviceInfo(via_device_id=coordinator.hub_device_id)
-    return DeviceInfo(via_device=(c.DOMAIN, coordinator.config_entry.unique_id))  # type: ignore[typeddict-unknown-key]
+        return {"via_device_id": coordinator.hub_device_id}
+    return {"via_device": (c.DOMAIN, coordinator.config_entry.unique_id)}
 
 
 async def async_setup_entry(

@@ -9,6 +9,10 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Warnung im Log ab Home Assistant 2026.12 („calls `DeviceInfo.keys()` or unpacks it“) beseitigt.
+  Ohne Korrektur hätte die Integration ab Home Assistant 2027.12 nicht mehr geladen.
+
 ## [0.4.0] – 2026-12-07
 
 ### Neu
