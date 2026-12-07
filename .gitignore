@@ -1,4 +1,6 @@
-git__pycache__/
+__pycache__/
 *.pyc
 .idea/
 .venv/
+.pytest_cache/
+.coverage

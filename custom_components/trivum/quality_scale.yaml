@@ -1,0 +1,118 @@
+# Stand der Integration gegenüber der Home Assistant Integration Quality Scale
+# https://developers.home-assistant.io/docs/core/integration-quality-scale/
+#
+# Custom-Integrationen bekommen keine offizielle Stufe, die Regeln dienen hier als Checkliste.
+# Erläuterungen und offene Punkte: QUALITY_SCALE.md im Repository-Root.
+# Status: done | todo | exempt (mit comment)
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: Die Integration registriert keine eigenen Actions.
+  appropriate-polling: done
+  brands: done
+  common-modules:
+    status: done
+    comment: Coordinator in coordinator.py; eine eigene Basis-Entität (entity.py) wird erst bei einer zweiten Plattform nötig.
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: Keine externen Requirements. Der API-Client steckt in api.py; Core würde dafür eine eigene PyPI-Bibliothek verlangen.
+  docs-actions:
+    status: exempt
+    comment: Die Integration registriert keine eigenen Actions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup:
+    status: exempt
+    comment: Die Entitäten abonnieren keine Events; die Daten kommen per Coordinator.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: todo
+    comment: >-
+      TrivumError aus den Steuerbefehlen wird nicht in HomeAssistantError umgewandelt.
+      async_select_source ignoriert unbekannte Quellen, statt ServiceValidationError zu werfen.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: Es gibt keinen Options-Flow.
+  docs-installation-parameters:
+    status: todo
+    comment: Die README erklärt Host und Port im Config-Flow nicht.
+  entity-unavailable: done
+  integration-owner:
+    status: todo
+    comment: codeowners in manifest.json ist leer.
+  log-when-unavailable: done
+  parallel-updates:
+    status: todo
+    comment: PARALLEL_UPDATES ist in media_player.py nicht gesetzt.
+  reauthentication-flow:
+    status: exempt
+    comment: Die trivum-API hat keine Authentifizierung.
+  test-coverage:
+    status: todo
+    comment: Es gibt noch keine Tests.
+
+  # Gold
+  devices: done
+  diagnostics: todo
+  discovery:
+    status: todo
+    comment: Prüfen, ob trivum-Server sich per Zeroconf/mDNS oder SSDP melden.
+  discovery-update-info:
+    status: todo
+    comment: Hängt an discovery.
+  docs-data-update: done
+  docs-examples: todo
+  docs-known-limitations: done
+  docs-supported-devices: todo
+  docs-supported-functions: done
+  docs-troubleshooting: todo
+  docs-use-cases: todo
+  dynamic-devices:
+    status: todo
+    comment: Zonen werden nur beim Setup angelegt; neue Zonen erscheinen erst nach einem Reload.
+  entity-category:
+    status: exempt
+    comment: Es gibt nur primäre media_player-Entitäten.
+  entity-device-class:
+    status: todo
+    comment: MediaPlayerDeviceClass.SPEAKER setzen.
+  entity-disabled-by-default:
+    status: exempt
+    comment: Es gibt keine selten genutzten oder sehr gesprächigen Entitäten.
+  entity-translations:
+    status: exempt
+    comment: Die Entitäten heißen wie ihr Gerät (_attr_name = None).
+  exception-translations:
+    status: todo
+    comment: Fehlermeldungen sind fest auf Deutsch codiert.
+  icon-translations:
+    status: exempt
+    comment: Es werden die Standard-Icons von media_player verwendet.
+  reconfiguration-flow:
+    status: todo
+    comment: Host und Port lassen sich nach dem Einrichten nicht ändern.
+  repair-issues:
+    status: exempt
+    comment: Es gibt keine Fälle, die der Benutzer selbst beheben müsste.
+  stale-devices:
+    status: todo
+    comment: Geräte von Zonen, die es nicht mehr gibt, bleiben in der Geräteliste stehen.
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing:
+    status: todo
+    comment: Weder mypy (strict) noch py.typed sind eingerichtet.

@@ -16,6 +16,15 @@ Favoriten, Playlists und TuneIn).
 2. „trivum“ installieren, Home Assistant neu starten
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → *trivum* → IP/Hostname eingeben
 
+## Entfernen
+
+1. Einstellungen → Geräte & Dienste → *trivum* → ⋮ beim Eintrag → *Löschen*.
+   Damit werden alle Zonen-Geräte und Entitäten entfernt.
+2. Optional: In HACS „trivum“ → ⋮ → *Entfernen* wählen und Home Assistant neu starten,
+   um auch die Integrationsdateien zu löschen.
+
+Auf dem trivum-Server selbst bleibt nichts zurück, die Integration ändert dort keine Konfiguration.
+
 ## Hinweise
 
 - Abfrage per Polling alle 5 Sekunden, keine Authentifizierung (wie die trivum-API selbst)
