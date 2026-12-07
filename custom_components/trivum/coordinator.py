@@ -54,6 +54,7 @@ class TrivumCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         try:
             zones = await self.api.get_zones()
             details = await asyncio.gather(*(self.api.get_zone(z["id"]) for z in zones))
+            groups = await self.api.get_groups()
         except TrivumError as err:
             self._server_was_down = True
             raise UpdateFailed(str(err)) from err
@@ -67,7 +68,7 @@ class TrivumCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
 
         result: dict[int, dict[str, Any]] = {}
         for zone, detail in zip(zones, details, strict=True):
-            result[zone["id"]] = {**zone, **detail}
+            result[zone["id"]] = {**zone, **detail, "group_master": groups.get(zone["id"])}
         return result
 
 

@@ -75,3 +75,34 @@ async def test_serial() -> None:
     api = _api_returning("<rows><head></head></rows>")
     with pytest.raises(TrivumError):
         await api.get_serial()
+
+
+async def test_groups() -> None:
+    """Zone -> Hauptzone; 255 (keine Gruppe) fällt weg."""
+    api = _api_returning((FIXTURES / "selection_grouped.xml").read_text())
+    assert await api.get_groups() == {0: 0, 1: 0}
+
+
+@pytest.mark.parametrize(
+    ("zone", "master", "members", "query"),
+    [
+        (1, 0, {0, 1}, "zone=1&oldgroup=0&members=++"),  # Küche zum Bad dazu
+        (1, 0, {0}, "zone=1&oldgroup=0&members=+-"),  # Küche wieder heraus
+        (3, 0, {0, 3}, "zone=3&oldgroup=0&members=+--+"),
+    ],
+)
+async def test_set_group(zone: int, master: int, members: set[int], query: str) -> None:
+    api = _api_returning("<rows/>")
+    await api.set_group(zone, master, members)
+    api._get.assert_awaited_once_with(f"/xml/zone/createGroup.xml?{query}")
+
+
+async def test_zone_status_numeric() -> None:
+    """Ab Firmware-Build 1313 liefert getAll.xml den Status als 1/0."""
+    api = _api_returning(
+        "<rows><zone><id>0</id><description>Bad</description><status>1</status>"
+        "<volume>15</volume></zone><zone><id>1</id><description>K_FCche</description>"
+        "<status>0</status><volume>15</volume></zone></rows>"
+    )
+    zones = await api.get_zones()
+    assert [(z["id"], z["power"]) for z in zones] == [(0, True), (1, False)]

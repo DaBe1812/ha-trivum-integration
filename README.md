@@ -6,7 +6,7 @@
 
 Inoffizielle Integration für trivum-Multiroom-Audiosysteme über die lokale HTTP/XML-Schnittstelle.
 Jede Zone erscheint als `media_player` (Ein/Aus, Lautstärke, Mute, Transport, Quellenauswahl mit
-Favoriten, Playlists und TuneIn). Der Server selbst erscheint als Gerät „trivum <Seriennummer>“ mit
+Favoriten, Playlists und TuneIn) und lässt sich mit anderen Zonen gruppieren. Der Server selbst erscheint als Gerät „trivum <Seriennummer>“ mit
 einer Update-Entität, die neue Firmware samt Änderungsliste anzeigt.
 
 > Nicht von trivum technologies GmbH entwickelt oder unterstützt. „trivum“ ist eine Marke der jeweiligen Inhaber.

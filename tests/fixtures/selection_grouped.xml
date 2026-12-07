@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rows>
+<head>
+<offset>0</offset>
+<range>2</range>
+<totalRecords>2</totalRecords>
+<rc>0</rc>
+</head>
+<row>
+<type>zone</type>
+<id>0</id>
+<description>Badezimmer</description>
+<group>0</group>
+<groupMember>2</groupMember>
+<playing>Spotify_20Connect,_20Spotify_20Connect</playing>
+</row>
+<row>
+<type>zone</type>
+<id>1</id>
+<description>K_FCche</description>
+<group>0</group>
+<groupMember>2</groupMember>
+<playing>Spotify_20Connect,_20Spotify_20Connect</playing>
+</row>
+<row>
+<type>zone</type>
+<id>2</id>
+<description>Wohnzimmer</description>
+<group>255</group>
+<groupMember>0</groupMember>
+<playing>TuneIn</playing>
+</row>
+<userdata name="rc">0</userdata>
+</rows>

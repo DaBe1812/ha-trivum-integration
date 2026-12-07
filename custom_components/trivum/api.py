@@ -17,6 +17,9 @@ _LOGGER = logging.getLogger(__name__)
 
 NAME_TAGS = ("info1", "name", "title", "text", "description")
 
+# getSelection.xml?grouped: Wert von <group> für "keine Gruppe"
+NO_GROUP = 255
+
 # Die Setup-Menüs (getMenu.xml) antworten nur mit einer Visu-ID; 10000 nutzt auch die Weboberfläche
 MENU_VISU_ID = 10000
 
@@ -27,6 +30,11 @@ class TrivumError(Exception):
 
 class TrivumConnectionError(TrivumError):
     """Server nicht erreichbar."""
+
+
+def _is_on(value: str | None) -> bool:
+    """Zonenstatus: get.xml liefert 'on'/'off', getAll.xml (ab Build 1313) '1'/'0'."""
+    return (value or "").strip().lower() in ("on", "1")
 
 
 def _int(value: str | None, default: int | None = None) -> int | None:
@@ -149,9 +157,8 @@ class TrivumApi:
                 {
                     "id": zid,
                     "name": (z.findtext("description") or f"Zone {zid + 1}").strip(),
-                    "power": (z.findtext("status") or "off").strip().lower() == "on",
+                    "power": _is_on(z.findtext("status")),
                     "volume": _int(z.findtext("volume"), 0),
-                    "groupmaster": _int(z.findtext("groupmaster")),
                 }
             )
         if not zones:
@@ -168,7 +175,7 @@ class TrivumApi:
             rt = root
         src = rt.find("source/status")
         data: dict[str, Any] = {
-            "power": (rt.findtext("status") or "off").strip().lower() == "on",
+            "power": _is_on(rt.findtext("status")),
             "volume": _int(rt.findtext("volume"), 0),
         }
         if src is not None:
@@ -185,6 +192,36 @@ class TrivumApi:
                 }
             )
         return data
+
+    # ---------- Gruppen ----------
+    async def get_groups(self) -> dict[int, int]:
+        """Zone -> Hauptzone ihrer Gruppe; nicht gruppierte Zonen fehlen.
+
+        getSelection.xml?grouped listet nur eingeschaltete Zonen; <group> ist die
+        Hauptzone, 255 bedeutet "keine Gruppe".
+        """
+        root = await self._get_xml("/xml/zone/getSelection.xml?grouped")
+        groups: dict[int, int] = {}
+        for row in root.iter("row"):
+            if (row.findtext("type") or "").strip() != "zone":
+                continue
+            zone_id = _int(row.findtext("id"))
+            master = _int(row.findtext("group"))
+            if zone_id is not None and master is not None and master != NO_GROUP:
+                groups[zone_id] = master
+        return groups
+
+    async def set_group(self, zone_id: int, master_id: int, members: set[int]) -> None:
+        """Gruppe von master_id auf members setzen, ausgelöst von zone_id.
+
+        Neue Mitglieder spielen dasselbe wie die Hauptzone; wer herausfällt, wird ausgeschaltet.
+        members ist ein Zeichen je Zone: '+' gehört dazu, '-' nicht.
+        """
+        size = max(members | {zone_id, master_id}) + 1
+        flags = "".join("+" if zone in members else "-" for zone in range(size))
+        await self._get(
+            f"/xml/zone/createGroup.xml?zone={zone_id}&oldgroup={master_id}&members={flags}"
+        )
 
     # ---------- Steuerung ----------
     async def run_command(self, zone_id: int, command: int) -> None:

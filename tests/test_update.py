@@ -25,6 +25,7 @@ def mock_api() -> Generator[dict[str, AsyncMock]]:
         patch(f"{BASE}.get_zones", new_callable=AsyncMock, return_value=ZONES),
         patch(f"{BASE}.get_zone", new_callable=AsyncMock, return_value=ZONE_DETAIL),
         patch(f"{BASE}.get_list", new_callable=AsyncMock, return_value=[]),
+        patch(f"{BASE}.get_groups", new_callable=AsyncMock, return_value={}),
         patch(f"{BASE}.get_firmware_version", new_callable=AsyncMock, return_value=None),
         patch(
             f"{BASE}.get_software_update",

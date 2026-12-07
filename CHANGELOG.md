@@ -9,6 +9,18 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+### Neu
+- Zonen lassen sich gruppieren: Im Dialog eines Players weitere Zonen dazuschalten oder per
+  `media_player.join` / `media_player.unjoin` in Automationen. Gekoppelte Zonen spielen synchron
+  dasselbe wie die Hauptzone. Gruppen, die am trivum-Bedienpanel oder in der App gebildet
+  wurden, erscheinen ebenfalls im Attribut `group_members` (Hauptzone zuerst).
+- Eine Zone, die die Gruppe verlässt, wird dabei ausgeschaltet. Löst man die Hauptzone,
+  werden alle anderen Zonen herausgelöst und die Hauptzone spielt weiter.
+
+### Behoben
+- Mit Firmware ab Build 1313 meldet die Zonenliste den Status als `1`/`0` statt `on`/`off`;
+  beides wird jetzt erkannt.
+
 ## [0.3.1] – 2026-12-07
 
 ### Behoben

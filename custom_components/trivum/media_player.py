@@ -10,6 +10,8 @@ from homeassistant.components.media_player import (
     MediaType,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -35,6 +37,7 @@ FEATURES = (
     | MediaPlayerEntityFeature.PLAY
     | MediaPlayerEntityFeature.PAUSE
     | MediaPlayerEntityFeature.STOP
+    | MediaPlayerEntityFeature.GROUPING
 )
 
 
@@ -132,6 +135,80 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
     @property
     def media_position(self) -> int | None:
         return self._data.get("stream_position") if self._data.get("stream_length") else None
+
+    # ---------- Gruppen ----------
+    @property
+    def _group_master(self) -> int | None:
+        return self._data.get("group_master")
+
+    def _group_zone_ids(self, master: int) -> list[int]:
+        """Alle Zonen der Gruppe von master, Hauptzone zuerst."""
+        members = sorted(
+            zone_id
+            for zone_id, data in self.coordinator.data.items()
+            if data.get("group_master") == master
+        )
+        return [master, *(zone for zone in members if zone != master)]
+
+    def _entity_id_for_zone(self, zone_id: int) -> str | None:
+        return er.async_get(self.hass).async_get_entity_id(
+            "media_player", c.DOMAIN, f"{self.coordinator.config_entry.unique_id}_{zone_id}"
+        )
+
+    def _zone_for_entity_id(self, entity_id: str) -> int:
+        """Zone zu einer Entität dieses trivum-Servers; sonst ServiceValidationError."""
+        entry = er.async_get(self.hass).async_get(entity_id)
+        prefix = f"{self.coordinator.config_entry.unique_id}_"
+        if (
+            entry is None
+            or entry.platform != c.DOMAIN
+            or entry.config_entry_id != self.coordinator.config_entry.entry_id
+            or not entry.unique_id.startswith(prefix)
+            or not entry.unique_id.removeprefix(prefix).isdigit()
+        ):
+            raise ServiceValidationError(
+                f"{entity_id} ist keine Zone dieses trivum-Servers und kann nicht "
+                "gruppiert werden"
+            )
+        return int(entry.unique_id.removeprefix(prefix))
+
+    @property
+    def group_members(self) -> list[str]:
+        """Entitäten der eigenen Gruppe, Hauptzone zuerst; leer ohne Gruppe."""
+        if (master := self._group_master) is None:
+            return []
+        return [
+            entity_id
+            for zone in self._group_zone_ids(master)
+            if (entity_id := self._entity_id_for_zone(zone)) is not None
+        ]
+
+    async def async_join_players(self, group_members: list[str]) -> None:
+        """Weitere Zonen in die Gruppe dieser Zone holen; sie spielen dann dasselbe."""
+        new_zones = [self._zone_for_entity_id(entity_id) for entity_id in group_members]
+        master = self._group_master if self._group_master is not None else self._zone_id
+        members = set(self._group_zone_ids(master))
+        for zone in new_zones:
+            if zone in members:
+                continue
+            members.add(zone)
+            await self.coordinator.api.set_group(zone, master, members)
+        await self.coordinator.async_request_refresh()
+
+    async def async_unjoin_player(self) -> None:
+        """Zone aus ihrer Gruppe lösen (wird dabei ausgeschaltet).
+
+        Bei der Hauptzone wird die Gruppe aufgelöst: die übrigen Zonen werden
+        herausgelöst, die Hauptzone spielt weiter.
+        """
+        if (master := self._group_master) is None:
+            return
+        members = set(self._group_zone_ids(master))
+        leaving = [zone for zone in members if zone != master] if self._zone_id == master else [self._zone_id]
+        for zone in leaving:
+            members.discard(zone)
+            await self.coordinator.api.set_group(zone, master, members)
+        await self.coordinator.async_request_refresh()
 
     @property
     def source_list(self) -> list[str]:
