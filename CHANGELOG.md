@@ -9,6 +9,8 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+## [0.3.1] – 2026-12-07
+
 ### Behoben
 - Nach einem Firmware-Update des trivum-Servers zeigten die Update-Entität und das
   Server-Gerät bis zu 6 Stunden lang noch die alte Firmware an. Kommt der Server nach
@@ -64,7 +66,8 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 - Erste Version: Jede trivum-Zone erscheint als Media-Player mit Ein/Aus, Lautstärke,
   Stummschaltung, Wiedergabesteuerung und Quellenauswahl (Favoriten, Playlists, TuneIn).
 
-[Unveröffentlicht]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.3.0...main
+[Unveröffentlicht]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.3.1...main
+[0.3.1]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.3.0...v0.3.1
 [0.3.0]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.2.1...v0.3.0
 [0.2.1]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.2.0...v0.2.1
 [0.2.0]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/f0ca5f5...v0.2.0
