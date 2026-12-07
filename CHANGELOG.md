@@ -9,6 +9,8 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+## [0.4.1] – 2026-12-07
+
 ### Geändert
 - Schlägt ein Befehl fehl (z.B. weil der trivum-Server nicht erreichbar ist), zeigt Home Assistant
   jetzt eine verständliche Fehlermeldung auf Deutsch oder Englisch statt eines internen Fehlers.
@@ -92,7 +94,8 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 - Erste Version: Jede trivum-Zone erscheint als Media-Player mit Ein/Aus, Lautstärke,
   Stummschaltung, Wiedergabesteuerung und Quellenauswahl (Favoriten, Playlists, TuneIn).
 
-[Unveröffentlicht]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.4.0...main
+[Unveröffentlicht]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.4.1...main
+[0.4.1]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.4.0...v0.4.1
 [0.4.0]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.3.1...v0.4.0
 [0.3.1]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.3.0...v0.3.1
 [0.3.0]: https://codeberg.org/DaBe1812/ha-trivum-integration/compare/v0.2.1...v0.3.0
