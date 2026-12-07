@@ -60,6 +60,15 @@ class TrivumApi:
         except ET.ParseError as err:
             raise TrivumError(f"Ungültige XML-Antwort von {path}") from err
 
+    # ---------- System ----------
+    async def get_serial(self) -> str:
+        """Seriennummer des Servers (steht im <head> von getMenu.xml)."""
+        root = await self._get_xml("/xml/system/getMenu.xml")
+        serial = (root.findtext(".//head/snr") or "").strip()
+        if not serial:
+            raise TrivumError("Keine Seriennummer in getMenu.xml gefunden")
+        return serial
+
     # ---------- Zonen ----------
     async def get_zones(self) -> list[dict[str, Any]]:
         """/xml/zone/getAll.xml"""

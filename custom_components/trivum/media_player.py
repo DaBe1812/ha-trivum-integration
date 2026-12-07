@@ -43,7 +43,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        TrivumZone(coordinator, entry.entry_id, zone_id) for zone_id in coordinator.data
+        TrivumZone(coordinator, zone_id) for zone_id in coordinator.data
     )
 
 
@@ -53,10 +53,11 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
     _attr_supported_features = FEATURES
     _attr_media_content_type = MediaType.MUSIC
 
-    def __init__(self, coordinator: TrivumCoordinator, entry_id: str, zone_id: int) -> None:
+    def __init__(self, coordinator: TrivumCoordinator, zone_id: int) -> None:
         super().__init__(coordinator)
         self._zone_id = zone_id
-        self._attr_unique_id = f"{entry_id}_{zone_id}"
+        # Seriennummer des Servers (Unique-ID des Config-Entries) + Zonennummer
+        self._attr_unique_id = f"{coordinator.config_entry.unique_id}_{zone_id}"
         self._muted: bool | None = None  # API liefert keinen Mute-Status -> optimistisch
         zone = coordinator.data[zone_id]
         self._attr_device_info = DeviceInfo(

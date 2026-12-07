@@ -76,7 +76,5 @@ Legende: `[x]` erledigt · `[ ]` offen · `[-]` trifft nicht zu (exempt)
 
 ## Weitere Befunde (nicht direkt Teil der Regeln)
 
-- **Die Unique-ID des Config-Entries ist `host:port`.** Ändert sich die IP, entsteht ein Duplikat. Besser wäre eine Seriennummer oder MAC des Servers, falls die API eine liefert.
-- **Die Unique-IDs der Entitäten basieren auf `entry_id`.** Wird die Integration neu eingerichtet, gehen deshalb Entitäts-IDs, Historie und Bereiche verloren. Auch hier wäre eine Geräte-ID stabiler.
 - **Der Titel des Config-Entries enthält die Zonenzahl.** „Zonen“ ist dabei fest auf Deutsch, und nach einer Änderung der Zonen ist die Zahl veraltet.
 - **Manche Quellennamen sind fest auf Deutsch**, z. B. „Tuner (UKW)“.

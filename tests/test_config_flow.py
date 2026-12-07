@@ -10,19 +10,27 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.trivum.api import TrivumConnectionError, TrivumError
 from custom_components.trivum.const import CONF_HOST, CONF_PORT, DOMAIN
 
+from .const import SERIAL, ZONES
+
 USER_INPUT = {CONF_HOST: "192.168.1.50", CONF_PORT: 80}
-ZONES = [{"id": 0, "name": "Küche"}, {"id": 1, "name": "Bad"}]
 
 
 @pytest.fixture
-def mock_get_zones():
-    """TrivumApi.get_zones im Config-Flow ersetzen."""
-    with patch(
-        "custom_components.trivum.config_flow.TrivumApi.get_zones",
-        new_callable=AsyncMock,
-        return_value=ZONES,
-    ) as mock:
-        yield mock
+def mock_api():
+    """Die Abfragen von TrivumApi im Config-Flow ersetzen."""
+    with (
+        patch(
+            "custom_components.trivum.config_flow.TrivumApi.get_serial",
+            new_callable=AsyncMock,
+            return_value=SERIAL,
+        ) as get_serial,
+        patch(
+            "custom_components.trivum.config_flow.TrivumApi.get_zones",
+            new_callable=AsyncMock,
+            return_value=ZONES,
+        ),
+    ):
+        yield get_serial
 
 
 @pytest.fixture
@@ -35,7 +43,7 @@ def mock_setup_entry():
 
 
 async def test_user_flow(
-    hass: HomeAssistant, mock_get_zones: AsyncMock, mock_setup_entry: AsyncMock
+    hass: HomeAssistant, mock_api: AsyncMock, mock_setup_entry: AsyncMock
 ) -> None:
     """Erfolgreiche Einrichtung über den UI-Dialog."""
     result = await hass.config_entries.flow.async_init(
@@ -50,7 +58,7 @@ async def test_user_flow(
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == USER_INPUT
-    assert result["result"].unique_id == "192.168.1.50:80"
+    assert result["result"].unique_id == SERIAL
     assert len(mock_setup_entry.mock_calls) == 1
 
 
@@ -63,13 +71,13 @@ async def test_user_flow(
 )
 async def test_user_flow_errors_and_recovery(
     hass: HomeAssistant,
-    mock_get_zones: AsyncMock,
+    mock_api: AsyncMock,
     mock_setup_entry: AsyncMock,
     side_effect: Exception,
     error: str,
 ) -> None:
     """Fehler werden angezeigt, danach klappt ein zweiter Versuch."""
-    mock_get_zones.side_effect = side_effect
+    mock_api.side_effect = side_effect
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -79,7 +87,7 @@ async def test_user_flow_errors_and_recovery(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": error}
 
-    mock_get_zones.side_effect = None
+    mock_api.side_effect = None
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], USER_INPUT
     )
@@ -87,13 +95,17 @@ async def test_user_flow_errors_and_recovery(
     assert len(mock_setup_entry.mock_calls) == 1
 
 
-async def test_user_flow_already_configured(
-    hass: HomeAssistant, mock_get_zones: AsyncMock
+async def test_user_flow_already_configured_updates_host(
+    hass: HomeAssistant, mock_api: AsyncMock, mock_setup_entry: AsyncMock
 ) -> None:
-    """Derselbe Server kann nicht doppelt eingerichtet werden."""
-    MockConfigEntry(
-        domain=DOMAIN, unique_id="192.168.1.50:80", data=USER_INPUT
-    ).add_to_hass(hass)
+    """Derselbe Server wird nicht doppelt angelegt, eine neue Adresse wird übernommen."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        unique_id=SERIAL,
+        data={CONF_HOST: "192.168.1.99", CONF_PORT: 80},
+    )
+    entry.add_to_hass(hass)
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
@@ -103,4 +115,4 @@ async def test_user_flow_already_configured(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
-    mock_get_zones.assert_not_called()
+    assert entry.data == USER_INPUT
