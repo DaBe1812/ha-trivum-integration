@@ -35,13 +35,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TrivumConfigEntry) -> bo
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
-    try:
-        firmware = await api.get_firmware_version()
-    except TrivumError as err:
-        _LOGGER.debug("Firmware-Version nicht abrufbar: %s", err)
-        firmware = None
-
-    # Gerät für den Server selbst; die Zonen hängen per via_device darunter
+    # Gerät für den Server selbst; die Zonen hängen per via_device darunter.
+    # Die Firmware-Version trägt der Firmware-Coordinator ein und hält sie aktuell.
     serial = entry.unique_id
     hub = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
@@ -50,13 +45,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: TrivumConfigEntry) -> bo
         model="Multiroom-Server",
         name=f"trivum {serial}",
         serial_number=serial,
-        sw_version=firmware,
         configuration_url=api.base_url,
     )
     coordinator.hub_device_id = hub.id
 
     # Fehler hier blockieren das Setup nicht; die Update-Entität ist dann nur nicht verfügbar
-    coordinator.firmware = TrivumFirmwareCoordinator(hass, entry, api)
+    coordinator.firmware = TrivumFirmwareCoordinator(hass, entry, api, hub.id)
     await coordinator.firmware.async_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

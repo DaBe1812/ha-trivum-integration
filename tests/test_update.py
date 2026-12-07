@@ -141,3 +141,51 @@ async def test_release_notes_unavailable(
 
     assert result["success"]
     assert result["result"] is None
+
+
+async def test_firmware_refresh_after_server_restart(
+    hass: HomeAssistant, mock_api: dict[str, AsyncMock]
+) -> None:
+    """Nach einem Firmware-Update startet der Server neu; danach sofort neu abfragen."""
+    with (
+        patch(f"{BASE}.get_firmware_version", new_callable=AsyncMock) as firmware_version,
+        patch(f"{BASE}.get_zones", new_callable=AsyncMock, return_value=ZONES) as get_zones,
+    ):
+        firmware_version.return_value = "V11.01 Beta build 1261"
+        entry = await _setup(hass)
+        entity_id = _entity_id(hass)
+        dev_reg = dr.async_get(hass)
+        hub = dev_reg.async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
+        assert hub.sw_version == "V11.01 Beta build 1261"
+        assert hass.states.get(entity_id).state == STATE_ON
+
+        coordinator = entry.runtime_data
+
+        # Server ist während des Updates weg ...
+        get_zones.side_effect = TrivumConnectionError("down")
+        await coordinator.async_refresh()
+        assert not coordinator.last_update_success
+
+        # ... und kommt mit neuer Firmware zurück
+        get_zones.side_effect = None
+        firmware_version.return_value = "V11.01 Latest build 1313"
+        mock_api["software_update"].return_value = {
+            "installed": "11.01 build 1313",
+            "latest": "11.01 build 1313",
+        }
+        firmware = coordinator.firmware
+        with patch.object(
+            firmware, "async_request_refresh", new_callable=AsyncMock
+        ) as request_refresh:
+            await coordinator.async_refresh()
+            request_refresh.assert_awaited_once()  # nach der Rückkehr angestoßen ...
+            await coordinator.async_refresh()
+            request_refresh.assert_awaited_once()  # ... aber nur einmal, nicht bei jeder Abfrage
+
+        # Die angestoßene (sonst entprellte) Abfrage hier direkt ausführen
+        await firmware.async_refresh()
+        await hass.async_block_till_done()
+
+    assert hass.states.get(entity_id).state == STATE_OFF
+    hub = dev_reg.async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
+    assert hub.sw_version == "V11.01 Latest build 1313"

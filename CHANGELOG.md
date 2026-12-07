@@ -9,6 +9,12 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Nach einem Firmware-Update des trivum-Servers zeigten die Update-Entität und das
+  Server-Gerät bis zu 6 Stunden lang noch die alte Firmware an. Kommt der Server nach
+  einem Neustart zurück, wird die Firmware jetzt sofort neu abgefragt; die Angabe am
+  Server-Gerät wird dabei mit aktualisiert. Regulär wird stündlich statt alle 6 Stunden geprüft.
+
 ## [0.3.0] – 2026-12-07
 
 ### Neu

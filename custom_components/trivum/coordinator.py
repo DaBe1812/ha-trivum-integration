@@ -8,6 +8,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import TrivumApi, TrivumError
@@ -38,6 +39,7 @@ class TrivumCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         self.hub_device_id: str | None = None
         # Firmware-Abfrage mit eigenem, langem Intervall (gesetzt in async_setup_entry)
         self.firmware: TrivumFirmwareCoordinator | None = None
+        self._server_was_down = False
 
     async def _async_setup(self) -> None:
         """Einmalig: Quellenlisten laden."""
@@ -53,7 +55,16 @@ class TrivumCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
             zones = await self.api.get_zones()
             details = await asyncio.gather(*(self.api.get_zone(z["id"]) for z in zones))
         except TrivumError as err:
+            self._server_was_down = True
             raise UpdateFailed(str(err)) from err
+
+        if self._server_was_down:
+            # Server war weg und ist zurück, z.B. nach einem Firmware-Update mit Neustart:
+            # Firmware sofort neu abfragen statt auf das nächste Intervall zu warten
+            self._server_was_down = False
+            if self.firmware is not None:
+                await self.firmware.async_request_refresh()
+
         result: dict[int, dict[str, Any]] = {}
         for zone, detail in zip(zones, details, strict=True):
             result[zone["id"]] = {**zone, **detail}
@@ -65,7 +76,13 @@ class TrivumFirmwareCoordinator(DataUpdateCoordinator[dict[str, str]]):
 
     config_entry: TrivumConfigEntry
 
-    def __init__(self, hass: HomeAssistant, entry: TrivumConfigEntry, api: TrivumApi) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: TrivumConfigEntry,
+        api: TrivumApi,
+        hub_device_id: str,
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,
@@ -74,9 +91,23 @@ class TrivumFirmwareCoordinator(DataUpdateCoordinator[dict[str, str]]):
             update_interval=FIRMWARE_SCAN_INTERVAL,
         )
         self.api = api
+        self._hub_device_id = hub_device_id
 
     async def _async_update_data(self) -> dict[str, str]:
+        await self._async_update_hub_firmware()
         try:
             return await self.api.get_software_update()
         except TrivumError as err:
             raise UpdateFailed(str(err)) from err
+
+    async def _async_update_hub_firmware(self) -> None:
+        """Firmware-Angabe am Server-Gerät aktuell halten (aus getStatus.xml)."""
+        try:
+            firmware = await self.api.get_firmware_version()
+        except TrivumError as err:
+            _LOGGER.debug("Firmware-Version nicht abrufbar: %s", err)
+            return
+        dev_reg = dr.async_get(self.hass)
+        device = dev_reg.async_get(self._hub_device_id)
+        if firmware and device is not None and device.sw_version != firmware:
+            dev_reg.async_update_device(self._hub_device_id, sw_version=firmware)

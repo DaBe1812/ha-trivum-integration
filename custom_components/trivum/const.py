@@ -10,8 +10,8 @@ CONF_HOST = "host"
 CONF_PORT = "port"
 DEFAULT_PORT = 80
 SCAN_INTERVAL_SECONDS = 5
-# Firmware-Updates: selten abfragen, die trivum fragt dafür selbst beim Hersteller nach
-FIRMWARE_SCAN_INTERVAL = timedelta(hours=6)
+# Firmware-Updates: selten abfragen; nach einem Server-Neustart zusätzlich sofort
+FIRMWARE_SCAN_INTERVAL = timedelta(hours=1)
 
 # Zonenbefehle (siehe trivum-API, Abschnitt 1.1)
 CMD_POWER_OFF = 1
