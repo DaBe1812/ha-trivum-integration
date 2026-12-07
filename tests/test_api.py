@@ -3,8 +3,11 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.trivum.api import TrivumApi, TrivumError
+from custom_components.trivum.api import TrivumApi, TrivumConnectionError, TrivumError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -106,3 +109,113 @@ async def test_zone_status_numeric() -> None:
     )
     zones = await api.get_zones()
     assert [(z["id"], z["power"]) for z in zones] == [(0, True), (1, False)]
+
+
+# ---------- HTTP-Ebene (mit Home Assistants aiohttp-Mock) ----------
+URL = "http://192.168.1.50:80"
+
+
+def _http_api(hass: HomeAssistant) -> TrivumApi:
+    return TrivumApi(async_get_clientsession(hass), "192.168.1.50")
+
+
+async def test_http_ok(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(f"{URL}/xml/zone/get.xml", text=(FIXTURES / "zone_off.xml").read_text())
+    data = await _http_api(hass).get_zone(0)
+    assert data == {"power": False, "volume": 16}
+    # '@' und die Flags ohne '=' müssen unverändert beim Server ankommen
+    assert str(aioclient_mock.mock_calls[0][1]).endswith(
+        "/xml/zone/get.xml?zone=@0&addSourceBasicData&addSourceStatusData"
+    )
+
+
+async def test_http_error_status(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(f"{URL}/xml/zone/getAll.xml", status=500)
+    with pytest.raises(TrivumConnectionError):
+        await _http_api(hass).get_zones()
+
+
+async def test_http_timeout(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(f"{URL}/xml/zone/getAll.xml", exc=TimeoutError())
+    with pytest.raises(TrivumConnectionError):
+        await _http_api(hass).get_zones()
+
+
+async def test_invalid_xml(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(f"{URL}/xml/zone/getAll.xml", text="<html>kein XML")
+    with pytest.raises(TrivumError) as err:
+        await _http_api(hass).get_zones()
+    assert not isinstance(err.value, TrivumConnectionError)
+
+
+# ---------- Zonen und Steuerung ----------
+async def test_zone_playing() -> None:
+    api = _api_returning((FIXTURES / "zone_playing.xml").read_text())
+    assert await api.get_zone(0) == {
+        "power": True,
+        "volume": 16,
+        "artist": "Test Artist",
+        "album": "Test Album",
+        "track": "Test Track",
+        "service": "Spotify Connect",
+        "image_url": "/cover/0.jpg",
+        "stream_status": 5,
+        "stream_length": 240,
+        "stream_position": 42,
+    }
+
+
+async def test_zones_empty_or_invalid() -> None:
+    """Zonen ohne ID werden übersprungen; ganz ohne Zonen ist die Antwort ungültig."""
+    api = _api_returning("<rows><zone><description>kaputt</description></zone></rows>")
+    with pytest.raises(TrivumError):
+        await api.get_zones()
+
+
+async def test_zone_without_name() -> None:
+    api = _api_returning("<rows><zone><id>2</id><status>on</status></zone></rows>")
+    assert await api.get_zones() == [{"id": 2, "name": "Zone 3", "power": True, "volume": 0}]
+
+
+@pytest.mark.parametrize(
+    ("call", "path"),
+    [
+        (lambda api: api.run_command(1, 431), "/xml/zone/runCommand.xml?zone=@1&command=431"),
+        (lambda api: api.set_volume(0, 37), "/xml/zone/set.xml?zone=@0&volume=37"),
+        (lambda api: api.set_volume(0, 150), "/xml/zone/set.xml?zone=@0&volume=100"),
+        (lambda api: api.set_volume(0, -5), "/xml/zone/set.xml?zone=@0&volume=0"),
+        (lambda api: api.set_source(1, "f2"), "/xml/zone/set.xml?zone=@1&source=@f2"),
+    ],
+)
+async def test_control_requests(call, path: str) -> None:
+    api = _api_returning("<rows/>")
+    await call(api)
+    api._get.assert_awaited_once_with(path)
+
+
+# ---------- Quellenlisten ----------
+async def test_source_list() -> None:
+    api = _api_returning((FIXTURES / "favorites.xml").read_text())
+    assert await api.get_list("Favorit") == [
+        ("Mein Sender!", "f1"),  # Kurzname aus der action-URL
+        ("Ohne Action", "f2"),  # Kurzname aus <number> + 1
+        ("Favorit 3", "f3"),  # weder Name noch action
+    ]
+
+
+async def test_source_list_unavailable() -> None:
+    """Fehlt eine Liste (z.B. kein TuneIn), gibt es einfach keine Einträge."""
+    api = TrivumApi(session=None, host="192.168.1.50")  # type: ignore[arg-type]
+    api._get = AsyncMock(side_effect=TrivumConnectionError("down"))  # type: ignore[method-assign]
+    assert await api.get_list("TuneIn") == []
+
+
+# ---------- Firmware-Sonderfälle ----------
+async def test_firmware_version_missing_or_unknown() -> None:
+    assert await _api_returning("<rows/>").get_firmware_version() is None
+    api = _api_returning('<rows><userdata name="version">Sonderbuild</userdata></rows>')
+    assert await api.get_firmware_version() == "Sonderbuild"
+
+
+async def test_release_notes_empty() -> None:
+    assert await _api_returning("<rows/>").get_release_notes() == ("", [])

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rows>
+<head>
+<offset>0</offset>
+<range>3</range>
+<totalRecords>3</totalRecords>
+<rc>0</rc>
+</head>
+<row>
+<object>favorite</object>
+<number>0</number>
+<type>TuneIn.Station</type>
+<info1>Mein%20Sender%21</info1>
+<info2>TuneIn%20Sender</info2>
+<service>unsupported</service>
+<source>TuneIn</source>
+<action>/xml/zone/set.xml?source=@f1</action>
+</row>
+<row>
+<object>favorite</object>
+<number>1</number>
+<info1>Ohne%20Action</info1>
+</row>
+<row>
+<object>favorite</object>
+<number>2</number>
+</row>
+<userdata name="rc">0</userdata>
+</rows>

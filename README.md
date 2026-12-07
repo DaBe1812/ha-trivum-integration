@@ -17,6 +17,19 @@ einer Update-Entität, die neue Firmware samt Änderungsliste anzeigt.
 2. „trivum“ installieren, Home Assistant neu starten
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → *trivum* → IP/Hostname eingeben
 
+## Einrichtung
+
+Beim Hinzufügen fragt die Integration zwei Werte ab:
+
+| Feld | Bedeutung | Beispiel |
+|---|---|---|
+| **Host / IP-Adresse** | Adresse des trivum-Servers im lokalen Netz. Am besten eine feste IP (DHCP-Reservierung im Router), damit Home Assistant den Server nach einem Neustart des Routers wiederfindet. Ein Hostname funktioniert ebenfalls. | `192.168.178.25` |
+| **Port** | Port der trivum-Weboberfläche. Nur ändern, wenn der Server nicht unter Port 80 erreichbar ist. | `80` |
+
+Die Integration prüft beim Einrichten, ob unter der Adresse ein trivum-Server antwortet, und
+erkennt ihn an seiner Seriennummer. Ändert sich später die IP-Adresse, einfach die Integration
+erneut mit der neuen Adresse hinzufügen: Der bekannte Server wird erkannt und die Adresse übernommen.
+
 ## Entfernen
 
 1. Einstellungen → Geräte & Dienste → *trivum* → ⋮ beim Eintrag → *Löschen*.

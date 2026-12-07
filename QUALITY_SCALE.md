@@ -6,7 +6,7 @@ dienen hier als Checkliste. Der Status jeder Regel steht in
 [`custom_components/trivum/quality_scale.yaml`](custom_components/trivum/quality_scale.yaml) im selben
 Format wie bei Core-Integrationen. Diese Datei ist der Überblick dazu. Bitte beide gemeinsam aktualisieren.
 
-**Stand (07.12.2026): Bronze ist erreicht. Nächstes Ziel: Silver.**
+**Stand (07.12.2026): Silver ist erreicht. Nächstes Ziel: Gold.**
 
 Legende: `[x]` erledigt · `[ ]` offen · `[-]` trifft nicht zu (exempt)
 
@@ -33,20 +33,20 @@ Legende: `[x]` erledigt · `[ ]` offen · `[-]` trifft nicht zu (exempt)
 
 ## 🥈 Silver
 
-- [ ] action-exceptions: `TrivumError` wird nicht in `HomeAssistantError` umgewandelt; unbekannte Quellen werden stillschweigend ignoriert
+- [x] action-exceptions: Serverfehler als `HomeAssistantError`, unbekannte Quellen und fremde Gruppenmitglieder als `ServiceValidationError`
 - [x] config-entry-unloading
 - [-] docs-configuration-parameters: kein Options-Flow
-- [ ] docs-installation-parameters: Host und Port in der README erklären
+- [x] docs-installation-parameters: README, Abschnitt „Einrichtung“
 - [x] entity-unavailable
-- [ ] integration-owner: `codeowners` ist leer
+- [x] integration-owner: `@DaBe1812`
 - [x] log-when-unavailable
-- [ ] parallel-updates: `PARALLEL_UPDATES` setzen
+- [x] parallel-updates: `PARALLEL_UPDATES = 0` (Coordinator-basiert)
 - [-] reauthentication-flow: keine Authentifizierung
-- [ ] test-coverage: mindestens 95 %
+- [x] test-coverage: 99 %
 
 ## 🥇 Gold
 
-- [x] devices: ein Gerät pro Zone
+- [x] devices: Server-Gerät mit Seriennummer und Firmware, Zonen per „Verbunden über“
 - [ ] diagnostics
 - [ ] discovery: prüfen, ob trivum Zeroconf oder SSDP anbietet
 - [ ] discovery-update-info
@@ -58,11 +58,11 @@ Legende: `[x]` erledigt · `[ ]` offen · `[-]` trifft nicht zu (exempt)
 - [ ] docs-troubleshooting
 - [ ] docs-use-cases
 - [ ] dynamic-devices: neue Zonen erst nach einem Reload sichtbar
-- [-] entity-category
-- [ ] entity-device-class: `SPEAKER`
+- [x] entity-category: Firmware-Update als Konfiguration
+- [ ] entity-device-class: Update hat `FIRMWARE`; für die Zonen fehlt `SPEAKER`
 - [-] entity-disabled-by-default
-- [-] entity-translations: Entitätsname = Gerätename
-- [ ] exception-translations
+- [x] entity-translations: Zonen = Gerätename, Update-Entität per `translation_key`
+- [x] exception-translations: Deutsch und Englisch
 - [-] icon-translations
 - [ ] reconfiguration-flow: Host und Port änderbar machen
 - [-] repair-issues

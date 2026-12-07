@@ -1,6 +1,7 @@
 """media_player-Plattform: eine Entität pro trivum-Zone."""
 from __future__ import annotations
 
+from collections.abc import Awaitable
 from typing import Any
 
 from homeassistant.components.media_player import (
@@ -10,14 +11,18 @@ from homeassistant.components.media_player import (
     MediaType,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import const as c
+from .api import TrivumError
 from .coordinator import TrivumConfigEntry, TrivumCoordinator
+
+# Alle Zonen hängen am selben Coordinator; Befehle dürfen parallel laufen
+PARALLEL_UPDATES = 0
 
 BUILTIN_SOURCES = {
     "Line-In": ("cmd", c.CMD_DEFAULT_LINEIN),
@@ -169,8 +174,9 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
             or not entry.unique_id.removeprefix(prefix).isdigit()
         ):
             raise ServiceValidationError(
-                f"{entity_id} ist keine Zone dieses trivum-Servers und kann nicht "
-                "gruppiert werden"
+                translation_domain=c.DOMAIN,
+                translation_key="not_a_trivum_zone",
+                translation_placeholders={"entity_id": entity_id},
             )
         return int(entry.unique_id.removeprefix(prefix))
 
@@ -194,8 +200,7 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
             if zone in members:
                 continue
             members.add(zone)
-            await self.coordinator.api.set_group(zone, master, members)
-        await self.coordinator.async_request_refresh()
+            await self._call(self.coordinator.api.set_group(zone, master, set(members)))
 
     async def async_unjoin_player(self) -> None:
         """Zone aus ihrer Gruppe lösen (wird dabei ausgeschaltet).
@@ -206,20 +211,36 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
         if (master := self._group_master) is None:
             return
         members = set(self._group_zone_ids(master))
-        leaving = [zone for zone in members if zone != master] if self._zone_id == master else [self._zone_id]
+        if self._zone_id == master:
+            leaving = [zone for zone in members if zone != master]
+        else:
+            leaving = [self._zone_id]
         for zone in leaving:
             members.discard(zone)
-            await self.coordinator.api.set_group(zone, master, members)
-        await self.coordinator.async_request_refresh()
+            await self._call(self.coordinator.api.set_group(zone, master, set(members)))
 
     @property
     def source_list(self) -> list[str]:
         return [*BUILTIN_SOURCES, *self.coordinator.sources]
 
     # ---------- Steuerung ----------
-    async def _cmd(self, command: int) -> None:
-        await self.coordinator.api.run_command(self._zone_id, command)
+    async def _call(self, request: Awaitable[None]) -> None:
+        """Befehl an den Server schicken; Fehler als verständliche Meldung in HA zeigen."""
+        try:
+            await request
+        except TrivumError as err:
+            raise HomeAssistantError(
+                translation_domain=c.DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={
+                    "zone": self._data.get("name") or str(self._zone_id),
+                    "error": str(err),
+                },
+            ) from err
         await self.coordinator.async_request_refresh()
+
+    async def _cmd(self, command: int) -> None:
+        await self._call(self.coordinator.api.run_command(self._zone_id, command))
 
     async def async_turn_on(self) -> None:
         await self._cmd(c.CMD_POWER_ON)
@@ -228,8 +249,7 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
         await self._cmd(c.CMD_POWER_OFF)
 
     async def async_set_volume_level(self, volume: float) -> None:
-        await self.coordinator.api.set_volume(self._zone_id, round(volume * 100))
-        await self.coordinator.async_request_refresh()
+        await self._call(self.coordinator.api.set_volume(self._zone_id, round(volume * 100)))
 
     async def async_volume_up(self) -> None:
         await self._cmd(c.CMD_VOLUME_INC)
@@ -238,8 +258,10 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
         await self._cmd(c.CMD_VOLUME_DEC)
 
     async def async_mute_volume(self, mute: bool) -> None:
-        self._muted = mute
         await self._cmd(c.CMD_MUTE_ON if mute else c.CMD_MUTE_OFF)
+        # Erst nach erfolgreichem Befehl merken; die API liefert keinen Mute-Status
+        self._muted = mute
+        self.async_write_ha_state()
 
     async def async_media_next_track(self) -> None:
         await self._cmd(c.CMD_NEXT)
@@ -262,6 +284,9 @@ class TrivumZone(CoordinatorEntity[TrivumCoordinator], MediaPlayerEntity):
             return
         short = self.coordinator.sources.get(source)
         if short is None:
-            return
-        await self.coordinator.api.set_source(self._zone_id, short)
-        await self.coordinator.async_request_refresh()
+            raise ServiceValidationError(
+                translation_domain=c.DOMAIN,
+                translation_key="unknown_source",
+                translation_placeholders={"source": source},
+            )
+        await self._call(self.coordinator.api.set_source(self._zone_id, short))

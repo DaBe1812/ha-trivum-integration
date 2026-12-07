@@ -28,5 +28,16 @@
         "name": "Firmware"
       }
     }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Befehl für {zone} fehlgeschlagen: {error}"
+    },
+    "unknown_source": {
+      "message": "Unbekannte Quelle „{source}“. Bitte eine Quelle aus der Quellenliste der Zone wählen."
+    },
+    "not_a_trivum_zone": {
+      "message": "{entity_id} ist keine Zone dieses trivum-Servers und kann nicht mit ihr gruppiert werden."
+    }
   }
 }

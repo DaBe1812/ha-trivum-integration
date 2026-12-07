@@ -1,7 +1,9 @@
 {
   "domain": "trivum",
   "name": "trivum",
-  "codeowners": [],
+  "codeowners": [
+    "@DaBe1812"
+  ],
   "config_flow": true,
   "documentation": "https://codeberg.org/DaBe1812/ha-trivum-integration",
   "integration_type": "hub",

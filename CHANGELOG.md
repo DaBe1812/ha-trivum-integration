@@ -9,7 +9,15 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Schlägt ein Befehl fehl (z.B. weil der trivum-Server nicht erreichbar ist), zeigt Home Assistant
+  jetzt eine verständliche Fehlermeldung auf Deutsch oder Englisch statt eines internen Fehlers.
+- Eine unbekannte Quelle (z.B. ein gelöschter Favorit in einer Automation) wird nicht mehr
+  stillschweigend ignoriert, sondern mit einer Fehlermeldung abgelehnt.
+- README: Abschnitt „Einrichtung“ erklärt Host und Port.
+
 ### Behoben
+- Schlug das Stummschalten fehl, zeigte Home Assistant die Zone trotzdem als stumm an.
 - Warnung im Log ab Home Assistant 2026.12 („calls `DeviceInfo.keys()` or unpacks it“) beseitigt.
   Ohne Korrektur hätte die Integration ab Home Assistant 2027.12 nicht mehr geladen.
 

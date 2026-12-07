@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rows>
+<runtime>
+<class>zone</class>
+<id>0</id>
+<source>
+<description>Streaming</description>
+<status>
+<artist>Test Artist</artist>
+<album>Test Album</album>
+<track>Test Track</track>
+<service>Spotify Connect</service>
+<imageURL>/cover/0.jpg</imageURL>
+<streamStatus>5</streamStatus>
+<streamLength>240</streamLength>
+<streamPosition>42</streamPosition>
+</status>
+</source>
+<outputcount>1</outputcount>
+<status>on</status>
+<volume>16</volume>
+</runtime>
+<userdata name="rc">0</userdata>
+</rows>
