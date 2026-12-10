@@ -88,9 +88,7 @@ rules:
   icon-translations:
     status: exempt
     comment: Es werden die Standard-Icons von media_player verwendet.
-  reconfiguration-flow:
-    status: todo
-    comment: Host und Port lassen sich nach dem Einrichten nicht ändern.
+  reconfiguration-flow: done
   repair-issues:
     status: exempt
     comment: Es gibt keine Fälle, die der Benutzer selbst beheben müsste.

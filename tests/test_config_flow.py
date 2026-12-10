@@ -118,3 +118,88 @@ async def test_user_flow_already_configured_updates_host(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert entry.data == USER_INPUT
+
+
+@pytest.fixture
+def config_entry(hass: HomeAssistant) -> MockConfigEntry:
+    """Bestehender Eintrag mit alter Adresse."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        minor_version=2,
+        unique_id=SERIAL,
+        data={CONF_HOST: "192.168.1.99", CONF_PORT: 80},
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_reconfigure_flow(
+    hass: HomeAssistant,
+    mock_api: AsyncMock,
+    mock_setup_entry: AsyncMock,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Neue Adresse wird übernommen und der Eintrag neu geladen."""
+    result = await config_entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: " 192.168.1.50 ", CONF_PORT: 8080}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert config_entry.data == {CONF_HOST: "192.168.1.50", CONF_PORT: 8080}
+    assert len(mock_setup_entry.mock_calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("side_effect", "error"),
+    [
+        (TrivumConnectionError("down"), "cannot_connect"),
+        (TrivumError("kaputt"), "invalid_response"),
+    ],
+)
+async def test_reconfigure_flow_errors_and_recovery(
+    hass: HomeAssistant,
+    mock_api: AsyncMock,
+    mock_setup_entry: AsyncMock,
+    config_entry: MockConfigEntry,
+    side_effect: Exception,
+    error: str,
+) -> None:
+    """Fehler werden angezeigt, danach klappt ein zweiter Versuch."""
+    mock_api.side_effect = side_effect
+    result = await config_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+    assert config_entry.data[CONF_HOST] == "192.168.1.99"
+
+    mock_api.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert config_entry.data == USER_INPUT
+
+
+async def test_reconfigure_flow_wrong_server(
+    hass: HomeAssistant,
+    mock_api: AsyncMock,
+    mock_setup_entry: AsyncMock,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Antwortet unter der neuen Adresse ein anderer Server, bleibt alles beim Alten."""
+    mock_api.return_value = "999999999"
+    result = await config_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "wrong_server"
+    assert config_entry.data[CONF_HOST] == "192.168.1.99"

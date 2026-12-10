@@ -9,6 +9,11 @@ Neue Einträge zuerst unter „Unveröffentlicht“ sammeln.
 
 ## [Unveröffentlicht]
 
+### Neu
+- IP-Adresse und Port lassen sich nachträglich ändern: Einstellungen → Geräte & Dienste → *trivum* →
+  ⋮ → *Neu konfigurieren*. Antwortet unter der neuen Adresse ein anderer trivum-Server, wird die
+  Änderung abgelehnt.
+
 ## [0.4.1] – 2026-12-07
 
 ### Geändert

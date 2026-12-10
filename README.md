@@ -27,8 +27,14 @@ Beim Hinzufügen fragt die Integration zwei Werte ab:
 | **Port** | Port der trivum-Weboberfläche. Nur ändern, wenn der Server nicht unter Port 80 erreichbar ist. | `80` |
 
 Die Integration prüft beim Einrichten, ob unter der Adresse ein trivum-Server antwortet, und
-erkennt ihn an seiner Seriennummer. Ändert sich später die IP-Adresse, einfach die Integration
-erneut mit der neuen Adresse hinzufügen: Der bekannte Server wird erkannt und die Adresse übernommen.
+erkennt ihn an seiner Seriennummer.
+
+### IP-Adresse oder Port ändern
+
+Ändert sich später die IP-Adresse des Servers: Einstellungen → Geräte & Dienste → *trivum* →
+⋮ beim Eintrag → *Neu konfigurieren* und die neue Adresse eingeben. Die Integration prüft, ob dort
+derselbe Server (gleiche Seriennummer) antwortet, übernimmt die Adresse und lädt sich neu.
+Zonen, Entitäten und Automationen bleiben erhalten.
 
 ## Entfernen
 

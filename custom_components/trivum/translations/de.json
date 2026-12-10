@@ -12,6 +12,18 @@
           "host": "IP-Adresse oder Hostname deines trivum-Servers im lokalen Netz, z. B. 192.168.1.50. Eine feste IP-Adresse (DHCP-Reservierung) wird empfohlen.",
           "port": "Port der trivum-Weboberfläche. Normalerweise 80; nur ändern, wenn dein Server einen anderen Port nutzt."
         }
+      },
+      "reconfigure": {
+        "title": "trivum-Adresse ändern",
+        "description": "Neue IP-Adresse oder neuen Hostnamen des trivum-Servers eingeben, z. B. nachdem sich seine IP-Adresse geändert hat.",
+        "data": {
+          "host": "Host / IP-Adresse",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Neue IP-Adresse oder neuer Hostname deines trivum-Servers.",
+          "port": "Port der trivum-Weboberfläche. Normalerweise 80."
+        }
       }
     },
     "error": {
@@ -19,7 +31,9 @@
       "invalid_response": "Der Server hat keine gültige trivum-Antwort geliefert."
     },
     "abort": {
-      "already_configured": "Dieser trivum-Server ist bereits eingerichtet."
+      "already_configured": "Dieser trivum-Server ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Adresse wurde aktualisiert.",
+      "wrong_server": "Unter dieser Adresse antwortet ein anderer trivum-Server. Diesen bitte als neue Integration hinzufügen."
     }
   },
   "entity": {

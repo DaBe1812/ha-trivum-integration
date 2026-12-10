@@ -64,7 +64,7 @@ Legende: `[x]` erledigt · `[ ]` offen · `[-]` trifft nicht zu (exempt)
 - [x] entity-translations: Zonen = Gerätename, Update-Entität per `translation_key`
 - [x] exception-translations: Deutsch und Englisch
 - [-] icon-translations
-- [ ] reconfiguration-flow: Host und Port änderbar machen
+- [x] reconfiguration-flow: Host und Port über „Neu konfigurieren“ änderbar
 - [-] repair-issues
 - [ ] stale-devices: entfernte Zonen aufräumen
 
