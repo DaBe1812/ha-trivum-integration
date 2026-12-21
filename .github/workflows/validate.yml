@@ -33,4 +33,10 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
+      # Abhängigkeiten auf die Versionen bringen, die Home Assistant selbst ausliefert
+      # (package_constraints.txt), statt der jeweils neuesten von PyPI.
+      - name: Home-Assistant-Constraints anwenden
+        run: |
+          constraints="$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
+          pip install -r requirements_test.txt -c "$constraints"
       - run: pytest
